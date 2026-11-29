@@ -648,8 +648,11 @@ function Booking() {
   async function anchor() {
     setAnchoring(true)
     setAnchorError('')
-    const { data, error } = await supabase.functions.invoke('create-tar', { body: { booking_id: b.id } })
-    if (error || data?.chain_error || data?.error) setAnchorError(data?.chain_error || data?.error || error.message)
+    let { data, error } = await supabase.functions.invoke('create-tar', { body: { booking_id: b.id } })
+    // Për status 4xx/5xx, supabase-js e fsheh përgjigjen: e lexojmë vetë
+    if (error && !data && error.context?.json) data = await error.context.json().catch(() => null)
+    if (error || data?.chain_error || data?.error)
+      setAnchorError([data?.error, data?.chain_error, data?.detail].filter(Boolean).join(' · ') || error.message)
     else if (!data?.tar_id?.startsWith('urn:tar:'))
       setAnchorError(
         "S'u regjistrua në blockchain. Kontrollo te Supabase: (1) create-tar është përditësuar me kodin e ri dhe Deploy, (2) CHAIN_PRIVATE_KEY është te Secrets."
