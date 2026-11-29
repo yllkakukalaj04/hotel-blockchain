@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from './supabase'
+import { verifyTar } from './tar'
 
 const AuthCtx = createContext({ user: null })
 const useAuth = () => useContext(AuthCtx)
@@ -415,7 +416,7 @@ function Rooms() {
     }
     const tarRes = await supabase.functions.invoke('create-tar', { body: { booking_id: data.id } })
     console.log('TAR:', tarRes)
-         navigate(`/booking/${data.id}`)
+    navigate(`/booking/${data.id}`)
   }
 
   if (!hotel) return <p>Duke u ngarkuar...</p>
@@ -555,6 +556,73 @@ function Rooms() {
   )
 }
 
+// Lexon TAR-in nga blockchain-i (ethers.js) dhe e krahason me checksum-in te Supabase
+function TarVerify({ tarId, checksum }) {
+  const [res, setRes] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    setRes(null)
+    verifyTar(tarId, checksum).then((r) => alive && setRes(r))
+    return () => {
+      alive = false
+    }
+  }, [tarId, checksum])
+
+  const box = 'text-left rounded-xl p-4 mt-3 text-xs break-all border'
+  if (!res) return <div className={`${box} border-line text-muted`}>⏳ Duke lexuar nga blockchain-i...</div>
+
+  const where = res.network && (
+    <p className="mt-1 text-muted">
+      {res.network} · Kontrata:{' '}
+      {res.explorer ? (
+        <a href={res.explorer} target="_blank" rel="noreferrer" className="text-brand underline">{res.address}</a>
+      ) : (
+        res.address
+      )}
+      {res.version != null && <> · Versioni {res.version}</>}
+    </p>
+  )
+
+  if (res.status === 'match')
+    return (
+      <div className={`${box} bg-green-500/10 border-green-500/30`}>
+        <p className="font-bold text-green-500 text-sm">⛓️ Verifikuar në blockchain</p>
+        <p className="mt-1">Checksum-i në blockchain përputhet me rezervimin.</p>
+        {where}
+      </div>
+    )
+  if (res.status === 'mismatch')
+    return (
+      <div className={`${box} bg-red-500/10 border-red-500/30`}>
+        <p className="font-bold text-red-500 text-sm">⚠️ Checksum-i NUK përputhet</p>
+        <p className="mt-1"><b>Blockchain:</b> {res.checksum}</p>
+        <p><b>Rezervimi:</b> {checksum}</p>
+        {where}
+      </div>
+    )
+  if (res.status === 'empty')
+    return (
+      <div className={`${box} bg-amber-500/10 border-amber-500/30`}>
+        <p className="font-bold text-amber-500 text-sm">⏳ Kontrata s'ka ende asnjë version</p>
+        {where}
+      </div>
+    )
+  if (res.status === 'error')
+    return (
+      <div className={`${box} bg-red-500/10 border-red-500/30`}>
+        <p className="font-bold text-red-500 text-sm">❌ Leximi nga blockchain-i dështoi</p>
+        <p className="mt-1">{res.error}</p>
+        {where}
+      </div>
+    )
+  return (
+    <div className={`${box} border-line text-muted`}>
+      ⏳ Në pritje të regjistrimit në blockchain (TAR-i s'ka ende adresë kontrate në Polygon).
+    </div>
+  )
+}
+
 function Booking() {
   const { id } = useParams()
   const { user, ready } = useAuth()
@@ -609,6 +677,7 @@ function Booking() {
           <p><b>Checksum:</b> {b.tar_checksum}</p>
         </div>
       )}
+      {b.tar_id && <TarVerify tarId={b.tar_id} checksum={b.tar_checksum} />}
 
       <Link to="/my-bookings" className="inline-block mt-6 text-brand font-medium">Rezervimet e mia →</Link>
     </div>
@@ -654,6 +723,11 @@ function Reception() {
           <p className="text-sm"><b>Hoteli:</b> {result.b.hotel}, {result.b.city}</p>
           <p className="text-sm"><b>Dhoma:</b> {result.b.room} ({result.b.room_type})</p>
           <p className="text-sm"><b>Data:</b> {result.b.d_in} → {result.b.d_out}</p>
+          {result.b.tar_id ? (
+            <TarVerify tarId={result.b.tar_id} checksum={result.b.tar_checksum} />
+          ) : (
+            <p className="text-xs text-muted mt-2">Ky rezervim s'ka TAR në blockchain.</p>
+          )}
         </div>
       )}
       {result && !result.valid && (
