@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
     if (!compellioId) {
       try {
         chain = await anchorOnChain(checksum!)
+        if (!chain) chain_error = "CHAIN_PRIVATE_KEY s'është vendosur te Edge Functions > Secrets"
       } catch (e) {
         chain_error = (e as { shortMessage?: string }).shortMessage ?? String(e)
       }

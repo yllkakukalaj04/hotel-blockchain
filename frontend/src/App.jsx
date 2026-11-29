@@ -650,6 +650,10 @@ function Booking() {
     setAnchorError('')
     const { data, error } = await supabase.functions.invoke('create-tar', { body: { booking_id: b.id } })
     if (error || data?.chain_error || data?.error) setAnchorError(data?.chain_error || data?.error || error.message)
+    else if (!data?.tar_id?.startsWith('urn:tar:'))
+      setAnchorError(
+        "S'u regjistrua në blockchain. Kontrollo te Supabase: (1) create-tar është përditësuar me kodin e ri dhe Deploy, (2) CHAIN_PRIVATE_KEY është te Secrets."
+      )
     await load()
     setAnchoring(false)
   }
