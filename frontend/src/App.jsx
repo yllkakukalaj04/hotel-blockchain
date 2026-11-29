@@ -414,8 +414,8 @@ function Rooms() {
       loadTaken()
       return
     }
-    const tarRes = await supabase.functions.invoke('create-tar', { body: { booking_id: data.id } })
-    console.log('TAR:', tarRes)
+    // Krijon TAR-in te Compellio (Edge Function: supabase/functions/create-tar)
+    await supabase.functions.invoke('create-tar', { body: { booking_id: data.id } })
     navigate(`/booking/${data.id}`)
   }
 
