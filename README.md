@@ -85,7 +85,7 @@ Te **Secrets** vendos:
 | `HOTEL_PROFILE_TAR` | ID-ja e profilit të hotelit te Compellio |
 | `CHAIN_PRIVATE_KEY` | çelësi privat i wallet-it të platformës, **vetëm wallet testues** me POL nga faucet |
 | `CHAIN_ID` | opsional: `80002` (Polygon Amoy, default) ose `137` (Polygon mainnet) |
-| `CHAIN_RPC` | opsional: RPC tjetër (default `https://rpc-amoy.polygon.technology`) |
+| `CHAIN_RPC` | opsional: RPC tjetër (default `https://polygon-amoy-bor-rpc.publicnode.com`) |
 
 Pa `CHAIN_PRIVATE_KEY` funksioni punon si ma parë (vetëm Compellio), dhe faqja shfaq "⏳ Në pritje".
 
