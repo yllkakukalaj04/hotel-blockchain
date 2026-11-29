@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     // Shkrimi bëhet me çelësin secret
     const admin = createClient(url, Deno.env.get('SECRET_KEY')!)
     const { error: upErr } = await admin.from('bookings').update(update).eq('id', b.id)
-    if (upErr) return json({ error: 'Ruajtja dështoi: ' + upErr.message, ...update }, 500)
+    if (upErr) return json({ error: 'Ruajtja dështoi: ' + upErr.message, chain_error, ...update }, 500)
 
     return json({ ...update, chain_error })
   } catch (e) {
