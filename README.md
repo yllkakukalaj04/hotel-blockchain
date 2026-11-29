@@ -112,11 +112,23 @@ const TAR_ABI = [
 ]
 ```
 
-- Çdo TAR e ka kontratën e vet. Adresa merret nga ID-ja `urn:tar:eip155.137:0x...`, ose nga `VITE_TAR_CONTRACT` te `.env`.
+- Çdo TAR e ka kontratën e vet. Adresa merret nga ID-ja `urn:tar:eip155.<chainId>:<adresa>` (p.sh. `urn:tar:eip155.80002:9454...2338`), ose nga `VITE_TAR_CONTRACT` te `.env`.
 - Leximi nga Polygon është **falas**. S'ka nevojë për wallet, MetaMask apo POL.
 - Versioni i fundit lexohet me `checksum(total() - 1)` dhe krahasohet me `bookings.tar_checksum`.
 
 > **Pse e vendosim vetë kontratën?** Ambienti dev i Compellio-s kthen vetëm receipt (`id: ""`), dhe profili i tij është në Etherlink testnet (chain 128123), jo në Polygon. Prandaj Edge Function e vendos kontratën zyrtare TAR të Compellio-s në Polygon Amoy dhe bën `push(checksum)`. Nëse Compellio kthen vetë `urn:tar:...` (në prodhim), deploy-i ynë anashkalohet.
+
+### Prova on-chain
+
+Rezervimi testues (Hotel Ibri) është regjistruar në Polygon Amoy:
+
+| | |
+|---|---|
+| Kontrata TAR | [`0x9454792254474D45284607BF40f3C71251B22338`](https://amoy.polygonscan.com/address/0x9454792254474D45284607BF40f3C71251B22338) |
+| `total()` | 1 |
+| `checksum(0)` | `0xB96EA16306395F5C4D30A9A1EF92B11EF47E1F715475F92FB0FE7B61205AFAC1`, i njëjtë me checksum-in e Compellio-s te Supabase |
+
+Rezervimet e vjetra që kanë vetëm receipt regjistrohen me butonin **⛓️ Regjistro në blockchain** te faqja e rezervimit.
 
 ### Kontrata
 ```bash

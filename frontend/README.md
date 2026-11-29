@@ -1,16 +1,14 @@
-# React + Vite
+# Frontend: Konak
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite + Tailwind CSS. Shiko [README-n kryesor](../README.md) për përshkrimin e plotë të projektit.
 
-Currently, two official plugins are available:
+```bash
+npm install
+cp .env.example .env     # plotëso VITE_SUPABASE_URL dhe VITE_SUPABASE_KEY
+npm run dev              # http://localhost:5173
+npm run build            # build për prodhim (dist/)
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `src/App.jsx`: faqet (hotelet, dhomat, rezervimi, recepsioni, llogaria)
+- `src/tar.js`: TAR ABI dhe leximi i checksum-it nga Polygon me ethers.js
+- `src/supabase.js`: klienti i Supabase
