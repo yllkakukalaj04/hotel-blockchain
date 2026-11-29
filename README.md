@@ -9,7 +9,7 @@ Konak është një platformë për rezervimin e hoteleve në Kosovë. Çdo rezer
 | Frontend | React, Vite, Tailwind CSS, React Router, qrcode.react |
 | Backend dhe databazë | Supabase (PostgreSQL, Auth, Row Level Security, Edge Functions) |
 | TAR / DAR | Compellio API, thirret nga Edge Function `create-tar` |
-| Blockchain | ethers.js v6, TAR ABI (Compellio `ITAR`), Polygon mainnet |
+| Blockchain | ethers.js v6, kontrata TAR e Compellio-s (Solidity), TAR ABI (`ITAR`), Polygon Amoy (mainnet me `CHAIN_ID=137`) |
 | Version control | Git dhe GitHub |
 
 ## Si funksionon
@@ -22,9 +22,12 @@ Supabase: bookings  ── rregulli no_overlap s'lejon rezervime të dyfishta
    │
    ▼
 Edge Function create-tar ──► Compellio API: krijon TAR me DAR-in e rezervimit
-   │                                       (pa email e telefon)
+   │                          (pa email e telefon) dhe kthen checksum-in
+   │
+   ├──► ethers.js: deploy i kontratës TAR (Compellio) në Polygon Amoy
+   │              + push(checksum)
    ▼
-bookings.tar_id + tar_checksum
+bookings.tar_id = urn:tar:eip155.80002:<adresa>, tar_checksum, tar_receipt, tx_hash
    │
    ▼
 Faqja e rezervimit: QR code + TAR
@@ -53,7 +56,11 @@ hotel-blockchain/
 │   ├── src/tar.js                 TAR ABI + leximi nga Polygon me ethers.js
 │   ├── src/supabase.js            klienti i Supabase
 │   └── .env.example               variablat e nevojshme
-├── supabase/functions/create-tar/ Edge Function që krijon TAR-in te Compellio
+├── supabase/functions/create-tar/ Edge Function: TAR te Compellio + deploy/push në Polygon
+├── contracts/                     kontrata TAR e Compellio-s (GPL-3.0), compile + test lokal
+│   ├── src/TAR.sol, src/ITAR.sol
+│   ├── compile.mjs                solc 0.8.24 → build/TAR.json (abi + bytecode)
+│   └── test.mjs                   deploy → push → lexim, në blockchain lokal
 ├── database.sql                   tabelat, rregullat, funksionet, RLS dhe të dhënat
 └── backend/                       skriptet e provave të para me Compellio (Node.js)
 ```
@@ -76,6 +83,11 @@ Te **Secrets** vendos:
 | `COMPELLIO_BASE_URL` | URL-ja e API-së së Compellio |
 | `COMPELLIO_KEY` | çelësi i sesionit të Compellio |
 | `HOTEL_PROFILE_TAR` | ID-ja e profilit të hotelit te Compellio |
+| `CHAIN_PRIVATE_KEY` | çelësi privat i wallet-it të platformës, **vetëm wallet testues** me POL nga faucet |
+| `CHAIN_ID` | opsional: `80002` (Polygon Amoy, default) ose `137` (Polygon mainnet) |
+| `CHAIN_RPC` | opsional: RPC tjetër (default `https://rpc-amoy.polygon.technology`) |
+
+Pa `CHAIN_PRIVATE_KEY` funksioni punon si ma parë (vetëm Compellio), dhe faqja shfaq "⏳ Në pritje".
 
 ### 3. Frontend
 ```bash
@@ -104,7 +116,15 @@ const TAR_ABI = [
 - Leximi nga Polygon është **falas**. S'ka nevojë për wallet, MetaMask apo POL.
 - Versioni i fundit lexohet me `checksum(total() - 1)` dhe krahasohet me `bookings.tar_checksum`.
 
-> **Shënim:** ambienti dev i Compellio-s kthen vetëm receipt, jo adresë on-chain. Prandaj faqja shfaq "⏳ Në pritje të regjistrimit në blockchain" derisa të ketë adresë kontrate.
+> **Pse e vendosim vetë kontratën?** Ambienti dev i Compellio-s kthen vetëm receipt (`id: ""`), dhe profili i tij është në Etherlink testnet (chain 128123), jo në Polygon. Prandaj Edge Function e vendos kontratën zyrtare TAR të Compellio-s në Polygon Amoy dhe bën `push(checksum)`. Nëse Compellio kthen vetë `urn:tar:...` (në prodhim), deploy-i ynë anashkalohet.
+
+### Kontrata
+```bash
+cd contracts
+npm install
+npm run compile   # build/TAR.json
+npm test          # deploy → push → lexim, në blockchain lokal (pa para)
+```
 
 ## Siguria
 - Çelësat ruhen vetëm në `.env` (s'shkon në GitHub) dhe te Supabase Secrets.

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Routes, Route, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { supabase } from './supabase'
-import { verifyTar } from './tar'
+import { verifyTar, txUrl } from './tar'
 
 const AuthCtx = createContext({ user: null })
 const useAuth = () => useContext(AuthCtx)
@@ -628,16 +628,31 @@ function Booking() {
   const { user, ready } = useAuth()
   const [b, setB] = useState(null)
   const [missing, setMissing] = useState(false)
+  const [anchoring, setAnchoring] = useState(false)
+  const [anchorError, setAnchorError] = useState('')
 
-  useEffect(() => {
-    if (!user) return
-    supabase
+  function load() {
+    return supabase
       .from('bookings')
       .select('*, rooms(room_number, type, price), hotels(name, city)')
       .eq('id', id)
       .single()
       .then(({ data, error }) => (error ? setMissing(true) : setB(data)))
+  }
+
+  useEffect(() => {
+    if (user) load()
   }, [id, user])
+
+  // Për rezervimet që kanë vetëm receipt: e vendos TAR-in në blockchain
+  async function anchor() {
+    setAnchoring(true)
+    setAnchorError('')
+    const { data, error } = await supabase.functions.invoke('create-tar', { body: { booking_id: b.id } })
+    if (error || data?.chain_error || data?.error) setAnchorError(data?.chain_error || data?.error || error.message)
+    await load()
+    setAnchoring(false)
+  }
 
   if (!ready) return <p>Duke u ngarkuar...</p>
   if (!user)
@@ -673,11 +688,32 @@ function Booking() {
 
       {b.tar_id && (
         <div className="text-left bg-page rounded-xl p-4 mt-3 text-xs break-all">
-          <p><b>TAR (Compellio):</b> {b.tar_id}</p>
+          <p><b>TAR:</b> {b.tar_id}</p>
+          {b.tar_receipt && b.tar_receipt !== b.tar_id && <p><b>Receipt (Compellio):</b> {b.tar_receipt}</p>}
           <p><b>Checksum:</b> {b.tar_checksum}</p>
+          {b.tx_hash && (
+            <p>
+              <b>Transaksioni:</b>{' '}
+              <a href={txUrl(b.tar_id, b.tx_hash)} target="_blank" rel="noreferrer" className="text-brand underline">
+                {b.tx_hash.slice(0, 18)}…
+              </a>
+            </p>
+          )}
         </div>
       )}
       {b.tar_id && <TarVerify tarId={b.tar_id} checksum={b.tar_checksum} />}
+      {!b.tar_id?.startsWith('urn:tar:') && (
+        <div className="mt-3">
+          <button
+            onClick={anchor}
+            disabled={anchoring}
+            className="bg-brand hover:bg-brand-hover text-white text-sm px-4 py-2 rounded-lg disabled:opacity-50"
+          >
+            {anchoring ? '⏳ Duke e regjistruar në blockchain (~20 sek)...' : '⛓️ Regjistro në blockchain'}
+          </button>
+          {anchorError && <p className="text-red-500 text-xs mt-2 break-all">{anchorError}</p>}
+        </div>
+      )}
 
       <Link to="/my-bookings" className="inline-block mt-6 text-brand font-medium">Rezervimet e mia →</Link>
     </div>

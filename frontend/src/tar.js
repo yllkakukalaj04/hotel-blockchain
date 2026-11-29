@@ -23,6 +23,12 @@ export const NETWORKS = {
     rpc: import.meta.env.VITE_AMOY_RPC || 'https://polygon-amoy-bor-rpc.publicnode.com',
     explorer: 'https://amoy.polygonscan.com/address/',
   },
+  // Ambienti dev i Compellio-s (profili ROOT: urn:tar:eip155.128123:...)
+  128123: {
+    name: 'Etherlink testnet',
+    rpc: import.meta.env.VITE_ETHERLINK_RPC || 'https://node.ghostnet.etherlink.com',
+    explorer: 'https://testnet.explorer.etherlink.com/address/',
+  },
 }
 
 // Nëse TAR-i s'ka ID on-chain (p.sh. ambienti dev i Compellio-s kthen vetëm receipt),
@@ -30,11 +36,12 @@ export const NETWORKS = {
 const FALLBACK_ADDRESS = import.meta.env.VITE_TAR_CONTRACT || ''
 const FALLBACK_CHAIN = Number(import.meta.env.VITE_TAR_CHAIN_ID || 137)
 
-// "urn:tar:eip155.137:0xAbC..." -> { chainId: 137, address: '0xAbC...' }
+// "urn:tar:eip155.137:88ae69d8..." (Compellio e shkruan adresën pa 0x)
+//   -> { chainId: 137, address: '0x88Ae69D8...' }
 export function parseTarId(tarId) {
-  const m = /^urn:tar:eip155[.:](\d+):(0x[0-9a-fA-F]{40})/.exec(tarId || '')
+  const m = /^urn:tar:eip155[.:](\d+):(?:0x)?([0-9a-fA-F]{40})/.exec(tarId || '')
   if (!m) return null
-  return { chainId: Number(m[1]), address: ethers.getAddress(m[2]) }
+  return { chainId: Number(m[1]), address: ethers.getAddress('0x' + m[2].toLowerCase()) }
 }
 
 // Ku ndodhet kontrata për këtë rezervim (ose null nëse s'dihet ende)
@@ -45,6 +52,12 @@ export function resolveTar(tarId) {
     return { chainId: FALLBACK_CHAIN, address: ethers.getAddress(FALLBACK_ADDRESS) }
   }
   return null
+}
+
+// Linku i transaksionit në explorer (Polygonscan)
+export function txUrl(tarId, txHash) {
+  const net = NETWORKS[resolveTar(tarId)?.chainId]
+  return net ? net.explorer.replace('/address/', '/tx/') + txHash : '#'
 }
 
 const providers = {}

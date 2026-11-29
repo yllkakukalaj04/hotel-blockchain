@@ -34,7 +34,8 @@ create table public.bookings (
   guest_phone text,
   code text default substr(md5(((random())::text || (clock_timestamp())::text)), 1, 8),
   tar_id text,
-  tar_checksum text
+  tar_checksum text,
+  tar_receipt text
 );
 
 create table public.hotels (
